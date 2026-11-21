@@ -122,6 +122,10 @@ export default function Carrito() {
         },
         { headers: { Authorization: `Bearer ${token}` } },
       );
+      console.log("RESPUESTA DEL PEDIDO:", res.data);
+      console.log("PAGO DEVUELTO:", res.data.pago);
+      console.log("PEDIDOS DEVUELTOS:", res.data.pedidos);
+
       await vaciar();
       await cargarCarrito();
       setPagoExito(res.data.pago);

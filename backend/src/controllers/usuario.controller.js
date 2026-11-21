@@ -3,6 +3,7 @@ import prisma from "../conexion.js";
 import jwt from "jsonwebtoken";
 import { enviarSolicitudAdmin } from "../services/notificacion.service.js";
 import bcrypt from "bcrypt";
+import { randomBytes, createHash } from "crypto";
 
 const emailRegex = /^[^\s@]+@(gmail\.com|sena\.edu)$/;
 
@@ -214,5 +215,163 @@ export const actualizarPerfil = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Error al actualizar perfil" });
+  }
+};
+
+// ---------------------------------------------------------
+// SOLICITAR RECUPERACIÓN DE CONTRASEÑA
+// ---------------------------------------------------------
+export const solicitarRecuperacion = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email || !email.trim()) {
+    return res.status(400).json({
+      error: "Debes ingresar tu correo electrónico",
+    });
+  }
+
+  try {
+    const usuario = await prisma.user.findUnique({
+      where: { email: email.trim() },
+    });
+
+    // No revelar si el correo está registrado.
+    const respuesta = {
+      message:
+        "Si el correo está registrado, recibirás un enlace para recuperar tu contraseña.",
+    };
+
+    if (!usuario) {
+      return res.json(respuesta);
+    }
+
+    // Generar token aleatorio seguro.
+    const token = randomBytes(32).toString("hex");
+
+    // Guardar únicamente el hash del token.
+    const tokenHash = createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    // El enlace tendrá una duración de 15 minutos.
+    const expiracion = new Date(Date.now() + 15 * 60 * 1000);
+
+    await prisma.user.update({
+      where: { id: usuario.id },
+      data: {
+        token: tokenHash,
+        codigoExpira: expiracion,
+      },
+    });
+
+    const frontendUrl = process.env.FRONTEND_URL;
+
+    if (!frontendUrl) {
+      throw new Error("Falta configurar FRONTEND_URL");
+    }
+
+    const enlace =
+      `${frontendUrl}/restablecer-password` +
+      `?token=${token}&email=${encodeURIComponent(usuario.email)}`;
+
+    await enviarCorreo(
+      usuario.email,
+      "Recuperación de contraseña — EVA",
+      "recuperarPassword",
+      [usuario.nombre, enlace]
+    );
+
+    return res.json(respuesta);
+
+  } catch (error) {
+    console.error("Error al solicitar recuperación:", error);
+
+    return res.status(500).json({
+      error: "No fue posible enviar el correo de recuperación",
+    });
+  }
+};
+
+
+// ---------------------------------------------------------
+// RESTABLECER CONTRASEÑA
+// ---------------------------------------------------------
+export const restablecerPassword = async (req, res) => {
+  const { email, token, password } = req.body;
+
+  try {
+    if (!email || !token || !password) {
+      return res.status(400).json({
+        error: "Debes completar todos los campos",
+      });
+    }
+
+    const errorPassword = ValidarPassword(password);
+
+    if (errorPassword) {
+      return res.status(errorPassword.status).json({
+        error: errorPassword.message,
+      });
+    }
+
+    const usuario = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!usuario || !usuario.token || !usuario.codigoExpira) {
+      return res.status(400).json({
+        error: "El enlace de recuperación no es válido o ya fue utilizado",
+      });
+    }
+
+    // Verificar que el enlace no haya expirado.
+    if (new Date() > usuario.codigoExpira) {
+      await prisma.user.update({
+        where: { id: usuario.id },
+        data: {
+          token: null,
+          codigoExpira: null,
+        },
+      });
+
+      return res.status(400).json({
+        error: "El enlace de recuperación ha expirado. Solicita uno nuevo.",
+      });
+    }
+
+    // Comparar el hash del token recibido con el almacenado.
+    const tokenHash = createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    if (tokenHash !== usuario.token) {
+      return res.status(400).json({
+        error: "El enlace de recuperación no es válido",
+      });
+    }
+
+    // Cifrar la nueva contraseña.
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Actualizar contraseña e invalidar el enlace.
+    await prisma.user.update({
+      where: { id: usuario.id },
+      data: {
+        password: hashedPassword,
+        token: null,
+        codigoExpira: null,
+      },
+    });
+
+    return res.json({
+      message: "Tu contraseña se actualizó correctamente",
+    });
+
+  } catch (error) {
+    console.error("Error al restablecer contraseña:", error);
+
+    return res.status(500).json({
+      error: "No fue posible restablecer la contraseña",
+    });
   }
 };

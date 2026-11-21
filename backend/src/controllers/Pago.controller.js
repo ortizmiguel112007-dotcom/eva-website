@@ -1,4 +1,3 @@
-
 import prisma from "../conexion.js";
 import { v2 as cloudinary } from "cloudinary";
 import streamifier from "streamifier";
@@ -68,7 +67,7 @@ export const crearPago = async (req, res) => {
     // Calcular el monto real utilizando los pedidos de la base de datos
     const monto_total = pedidos.reduce(
       (acc, pedido) => acc + Number(pedido.total),
-      0
+      0,
     );
 
     // Validar el monto calculado
@@ -77,7 +76,7 @@ export const crearPago = async (req, res) => {
         null,
         "error_monto_invalido",
         `Intento de pago rechazado. Monto calculado inválido: ${monto_total}`,
-        id_cliente
+        id_cliente,
       );
 
       return res.status(400).json({
@@ -98,11 +97,12 @@ export const crearPago = async (req, res) => {
           null,
           "error_monto_invalido",
           `Intento de pago rechazado. Monto enviado: ${req.body.monto_total}. Monto real: ${monto_total}`,
-          id_cliente
+          id_cliente,
         );
 
         return res.status(400).json({
-          error: "El monto enviado no es válido o no coincide con el total de los pedidos",
+          error:
+            "El monto enviado no es válido o no coincide con el total de los pedidos",
         });
       }
     }
@@ -143,10 +143,7 @@ export const crearPago = async (req, res) => {
         },
         data: {
           id_pago: pago.id_pago,
-          estado:
-            metodo === "contraentrega"
-              ? "en_proceso"
-              : "pago_enviado",
+          estado: metodo === "contraentrega" ? "en_proceso" : "pago_enviado",
           metodo_pago: metodo,
         },
       });
@@ -158,7 +155,7 @@ export const crearPago = async (req, res) => {
         tabla: "pagos",
         accion: "CREAR",
         detalles: `Pago #${pago.id_pago} creado. Monto: $${Number(
-          monto_total
+          monto_total,
         ).toLocaleString("es-CO")}. Método: ${metodo}`,
       });
 
@@ -226,12 +223,7 @@ export const crearPago = async (req, res) => {
   } catch (error) {
     console.error(error);
 
-    await registrarLog(
-      null,
-      "error_creacion",
-      error.message,
-      req.user?.id
-    );
+    await registrarLog(null, "error_creacion", error.message, req.user?.id);
 
     res.status(500).json({
       error: "Error al registrar pago",
@@ -295,9 +287,7 @@ export const listarPagosEmprendedora = async (req, res) => {
       });
     }
 
-    const idSecciones = emprendedora.secciones.map(
-      (s) => s.id_seccion
-    );
+    const idSecciones = emprendedora.secciones.map((s) => s.id_seccion);
 
     const pedidos = await prisma.pedido.findMany({
       where: {
@@ -382,29 +372,58 @@ export const verificarPago = async (req, res) => {
       });
     }
 
-    // Actualizar pago, pedidos y auditoría
+
+    // Actualizar pago, pedidos, liquidaciones y auditoría
     const pagoActualizado = await prisma.$transaction(async (tx) => {
       const actualizado = await tx.pago.update({
         where: { id_pago },
         data: {
           estado,
           fecha_verif: new Date(),
-          nota_rechazo:
-            estado === "rechazado"
-              ? nota_rechazo || null
-              : null,
+          nota_rechazo: estado === "rechazado" ? nota_rechazo || null : null,
         },
       });
 
       await tx.pedido.updateMany({
         where: { id_pago },
         data: {
-          estado:
-            estado === "aprobado"
-              ? "en_proceso"
-              : "pago_rechazado",
+          estado: estado === "aprobado" ? "en_proceso" : "pago_rechazado",
         },
       });
+
+      // Generar liquidaciones únicamente cuando se aprueba el pago
+      if (estado === "aprobado") {
+        const pedidos = await tx.pedido.findMany({
+          where: { id_pago },
+          include: {
+            seccion: {
+              select: {
+                id_emprendedora: true,
+              },
+            },
+          },
+        });
+
+        for (const pedido of pedidos) {
+          const idEmprendedora = pedido.seccion?.id_emprendedora;
+
+          if (!idEmprendedora) continue;
+
+          // Evitar duplicar liquidaciones del mismo pedido
+          await tx.liquidacion.upsert({
+            where: {
+              id_pedido: pedido.id_pedido,
+            },
+            update: {},
+            create: {
+              id_pedido: pedido.id_pedido,
+              id_emprendedora: idEmprendedora,
+              monto: pedido.total,
+              estado: "pendiente",
+            },
+          });
+        }
+      }
 
       await registrarAuditoria({
         db: tx,
@@ -421,21 +440,14 @@ export const verificarPago = async (req, res) => {
       return actualizado;
     });
 
-    await registrarLog(
-      id_pago,
-      estado,
-      nota_rechazo || null,
-      req.user?.id
-    );
+    await registrarLog(id_pago, estado, nota_rechazo || null, req.user?.id);
 
     // Notificar al cliente
     if (pago.pedidos[0]?.id_cliente) {
       await crearNotificacion(
         pago.pedidos[0].id_cliente,
         "pago",
-        estado === "aprobado"
-          ? "Pago aprobado"
-          : "Pago rechazado",
+        estado === "aprobado" ? "Pago aprobado" : "Pago rechazado",
         estado === "aprobado"
           ? "Tu comprobante fue verificado. Tu pedido está en proceso."
           : `Tu comprobante fue rechazado. ${nota_rechazo || ""}`,
@@ -486,7 +498,7 @@ export const verificarPago = async (req, res) => {
 
             if (!clienteData?.email) {
               console.error(
-                `El pedido #${pedido.id_pedido} no tiene correo de cliente`
+                `El pedido #${pedido.id_pedido} no tiene correo de cliente`,
               );
               continue;
             }
@@ -511,20 +523,17 @@ export const verificarPago = async (req, res) => {
                 metodo_pago: pago.metodo,
               },
               "pago",
-              adjunto
+              adjunto,
             );
           } catch (errorCorreo) {
             console.error(
               `Error enviando correo del pedido #${pedido.id_pedido}:`,
-              errorCorreo
+              errorCorreo,
             );
           }
         }
       } catch (errorCorreo) {
-        console.error(
-          "Error preparando correos de confirmación:",
-          errorCorreo
-        );
+        console.error("Error preparando correos de confirmación:", errorCorreo);
       }
     }
 
@@ -539,7 +548,7 @@ export const verificarPago = async (req, res) => {
       Number(req.params.id_pago),
       "error_verificacion",
       error.message,
-      req.user?.id
+      req.user?.id,
     );
 
     return res.status(500).json({
@@ -584,8 +593,7 @@ export const reenviarComprobante = async (req, res) => {
           folder: "eva-comprobantes",
           resource_type: "image",
         },
-        (error, result) =>
-          error ? reject(error) : resolve(result.secure_url),
+        (error, result) => (error ? reject(error) : resolve(result.secure_url)),
       );
 
       streamifier.createReadStream(req.file.buffer).pipe(stream);
@@ -620,12 +628,7 @@ export const reenviarComprobante = async (req, res) => {
       return actualizado;
     });
 
-    await registrarLog(
-      id_pago,
-      "comprobante_subido",
-      null,
-      req.user.id
-    );
+    await registrarLog(id_pago, "comprobante_subido", null, req.user.id);
 
     res.json({
       message: "Comprobante reenviado correctamente",
@@ -638,7 +641,7 @@ export const reenviarComprobante = async (req, res) => {
       Number(req.params.id_pago),
       "error_subida",
       error.message,
-      req.user?.id
+      req.user?.id,
     );
 
     res.status(500).json({
@@ -683,7 +686,8 @@ export const subirComprobante = async (req, res) => {
 
     if (pago.comprobante) {
       return res.status(400).json({
-        error: "Este pago ya tiene un comprobante. Si fue rechazado, utiliza la opción de reenviar.",
+        error:
+          "Este pago ya tiene un comprobante. Si fue rechazado, utiliza la opción de reenviar.",
       });
     }
 
@@ -740,12 +744,7 @@ export const subirComprobante = async (req, res) => {
       return actualizado;
     });
 
-    await registrarLog(
-      id_pago,
-      "comprobante_subido",
-      null,
-      req.user.id
-    );
+    await registrarLog(id_pago, "comprobante_subido", null, req.user.id);
 
     return res.json({
       message: "Comprobante enviado correctamente",
@@ -758,7 +757,7 @@ export const subirComprobante = async (req, res) => {
       Number(req.params.id_pago),
       "error_subida",
       error.message,
-      req.user?.id
+      req.user?.id,
     );
 
     return res.status(500).json({
@@ -851,10 +850,7 @@ export const listarHistorialPago = async (req, res) => {
 
     return res.json(logs);
   } catch (error) {
-    console.error(
-      "Error al consultar historial del pago:",
-      error
-    );
+    console.error("Error al consultar historial del pago:", error);
 
     return res.status(500).json({
       error: "Error al obtener el historial del pago",
@@ -903,10 +899,7 @@ export const listarErroresPagosAdmin = async (req, res) => {
 
     return res.json(errores);
   } catch (error) {
-    console.error(
-      "Error al consultar errores de pagos:",
-      error
-    );
+    console.error("Error al consultar errores de pagos:", error);
 
     return res.status(500).json({
       error: "Error al obtener los registros de auditoría de pagos",

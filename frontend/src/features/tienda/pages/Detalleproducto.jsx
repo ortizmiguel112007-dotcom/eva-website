@@ -126,25 +126,51 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
     setTimeout(() => setAgregado(false), 2000);
   };
 
-  const handleFavorito = async () => {
-    if (token) {
-      try {
-        const res = await axios.post(
-          `${API_URL}/api/favoritos/${id}`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-        setFavorito(res.data.favorito);
-      } catch {}
-    } else {
-      const favs = JSON.parse(localStorage.getItem("favoritos") || "[]");
-      const nuevo = favorito
-        ? favs.filter((f) => f !== Number(id))
-        : [...favs, Number(id)];
-      localStorage.setItem("favoritos", JSON.stringify(nuevo));
-      setFavorito(!favorito);
+  
+const handleFavorito = async () => {
+  console.log("ID DE LA URL:", id);
+  console.log("ID DEL PRODUCTO CARGADO:", producto?.id_producto);
+  console.log("NOMBRE DEL PRODUCTO:", producto?.nombre_producto);
+
+  if (token) {
+    try {
+      const res = await axios.post(
+        `${API_URL}/api/favoritos/${producto.id_producto}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      console.log("RESPUESTA DEL BACKEND:", res.data);
+
+      setFavorito(res.data.favorito);
+      mostrarToast(
+        res.data.favorito
+          ? "Producto agregado a favoritos"
+          : "Producto eliminado de favoritos",
+      );
+    } catch (error) {
+      console.error(
+        "ERROR AL GUARDAR FAVORITO:",
+        error.response?.data || error.message,
+      );
+      mostrarToast("No se pudo actualizar el favorito", "error");
     }
-  };
+  } else {
+    const favs = JSON.parse(localStorage.getItem("favoritos") || "[]");
+
+    const nuevo = favorito
+      ? favs.filter((f) => f !== Number(id))
+      : [...favs, Number(id)];
+
+    localStorage.setItem("favoritos", JSON.stringify(nuevo));
+    setFavorito(!favorito);
+  }
+};
+
 
   if (cargando)
     return (
@@ -200,7 +226,6 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
         <span className="dp-breadcrumb-sep">›</span>
         <span className="dp-breadcrumb-actual">{producto.nombre_producto}</span>
       </div>
-
       <div className="dp-main">
         {/* Imagen */}
         <div className="dp-col-img">
@@ -336,7 +361,6 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
             : undefined
         }
       />
-
       <ProductosRelacionados
         relacionados={relacionados}
         onToast={mostrarToast}

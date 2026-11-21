@@ -1,46 +1,63 @@
-import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "@/core/context/AuthConten"
-import axios from "axios"
-import { FiHeart, FiShoppingBag } from "react-icons/fi"
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/core/context/AuthConten";
+import axios from "axios";
+import { FiHeart, FiShoppingBag } from "react-icons/fi";
 
-import { MetricasFavoritos }    from "../components/favoritos/MetricasFavoritos"
-import { FavoritoTiendaCard }   from "../components/favoritos/FavoritoTiendaCard"
+import { MetricasFavoritos } from "../components/favoritos/MetricasFavoritos";
+import { FavoritoTiendaCard } from "../components/favoritos/FavoritoTiendaCard";
 
-import "@/infrastructure/css/products-emprend/favoritos_tiendas/FavoritosTienda.css"
+import "@/infrastructure/css/products-emprend/favoritos_tiendas/FavoritosTienda.css";
 
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:3000"
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export default function FavoritosTienda() {
-  const { token } = useAuth()
-  const navigate  = useNavigate()
+  const { token } = useAuth();
+  const navigate = useNavigate();
 
-  const [productos, setProductos] = useState([])
-  const [cargando, setCargando]   = useState(true)
-  const [orden, setOrden]         = useState("favoritos")
+  const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [orden, setOrden] = useState("favoritos");
 
   useEffect(() => {
-    axios.get(`${BASE}/api/favoritos/tienda`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(res => setProductos(Array.isArray(res.data) ? res.data : []))
-      .catch(() => setProductos([]))
-      .finally(() => setCargando(false))
-  }, [token])
+    if (!token) {
+      setCargando(false);
+      return;
+    }
+
+    axios
+      .get(`${BASE}/api/favoritos/tienda`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        console.log("RESPUESTA FAVORITOS TIENDA:", res.data);
+        setProductos(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch((error) => {
+        console.error(
+          "ERROR AL CARGAR FAVORITOS DE TIENDA:",
+          error.response?.status,
+          error.response?.data || error.message,
+        );
+        setProductos([]);
+      })
+      .finally(() => setCargando(false));
+  }, [token]);
 
   const ordenados = [...productos].sort((a, b) => {
-    if (orden === "favoritos")    return b.total_favoritos - a.total_favoritos
-    if (orden === "precio_asc")   return Number(a.precio) - Number(b.precio)
-    if (orden === "precio_desc")  return Number(b.precio) - Number(a.precio)
-    return 0
-  })
+    if (orden === "favoritos") return b.total_favoritos - a.total_favoritos;
+    if (orden === "precio_asc") return Number(a.precio) - Number(b.precio);
+    if (orden === "precio_desc") return Number(b.precio) - Number(a.precio);
+    return 0;
+  });
 
-  if (cargando) return (
-    <div className="ft-loading">
-      <div className="ft-spinner" />
-      <p>Cargando favoritos...</p>
-    </div>
-  )
+  if (cargando)
+    return (
+      <div className="ft-loading">
+        <div className="ft-spinner" />
+        <p>Cargando favoritos...</p>
+      </div>
+    );
 
   return (
     <div className="ft-page">
@@ -64,7 +81,10 @@ export default function FavoritosTienda() {
             <FiHeart size={40} color="#fca5a5" />
           </div>
           <h3>Aún sin favoritos</h3>
-          <p>Cuando los clientes marquen tus productos como favoritos aparecerán aquí</p>
+          <p>
+            Cuando los clientes marquen tus productos como favoritos aparecerán
+            aquí
+          </p>
           <button className="ft-btn-ver" onClick={() => navigate("/dashboard")}>
             <FiShoppingBag size={14} /> Ver mis productos
           </button>
@@ -75,7 +95,11 @@ export default function FavoritosTienda() {
             <span className="ft-toolbar-count">
               <strong>{productos.length}</strong> productos con favoritos
             </span>
-            <select className="ft-ordenar" value={orden} onChange={e => setOrden(e.target.value)}>
+            <select
+              className="ft-ordenar"
+              value={orden}
+              onChange={(e) => setOrden(e.target.value)}
+            >
               <option value="favoritos">Más favoritos</option>
               <option value="precio_asc">Precio: menor a mayor</option>
               <option value="precio_desc">Precio: mayor a menor</option>
@@ -88,12 +112,12 @@ export default function FavoritosTienda() {
                 key={p.id_producto}
                 producto={p}
                 idx={idx}
-                onNavigate={id => navigate(`/tienda/${id}`)}
+                onNavigate={(id) => navigate(`/tienda/${id}`)}
               />
             ))}
           </div>
         </>
       )}
     </div>
-  )
+  );
 }

@@ -1,7 +1,16 @@
+
 import { Router } from 'express'
-import { CreaterDate,obtenerPerfil, actualizarPerfil } from '../controllers/usuario.controller.js'
+
+import {
+  CreaterDate,
+  obtenerPerfil,
+  actualizarPerfil,
+  Login,
+  solicitarRecuperacion,
+  restablecerPassword
+} from '../controllers/usuario.controller.js'
+
 import { verificarCodigo } from '../controllers/verificar.codigo.js'
-import { Login } from '../controllers/usuario.controller.js'
 import { verificarToken } from '../middleware/auth.middleware.js'
 import { uploadDocumento } from '../middleware/upload.middleware.js'
 
@@ -19,7 +28,14 @@ router.post(
 );
 
 router.post('/verificar', verificarCodigo)
+
 router.post('/login', Login)
+
+// Recuperación de contraseña
+router.post('/recuperar-password', solicitarRecuperacion)
+router.post('/restablecer-password', restablecerPassword)
+
+// Perfil
 router.get('/api/perfil', verificarToken, obtenerPerfil)
 router.put('/api/perfil', verificarToken, actualizarPerfil)
 

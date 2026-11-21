@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 export function useFavoritos() {
@@ -11,10 +12,12 @@ export function useFavoritos() {
 
   const toggleFavorito = (e, id) => {
     e.stopPropagation();
+
     setFavoritos((prev) => {
       const nuevo = prev.includes(id)
         ? prev.filter((f) => f !== id)
         : [...prev, id];
+
       localStorage.setItem("favoritos", JSON.stringify(nuevo));
       return nuevo;
     });

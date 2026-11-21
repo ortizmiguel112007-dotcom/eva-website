@@ -102,14 +102,18 @@ export default function MisPedidos() {
       ) : (
         <>
           <div className="mp-lista">
-            {filtradosPagina.map((pedido) => (
-              <PedidoCard
-                key={pedido.id_pedido}
-                pedido={pedido}
-                onVerDetalle={setModalDetalle}
-                onSubirComprobante={setModalComprobante}
-              />
-            ))}
+            {filtradosPagina.map((pedido) => {
+              console.log("PEDIDO PARA COMPROBANTE:", pedido);
+
+              return (
+                <PedidoCard
+                  key={pedido.id_pedido}
+                  pedido={pedido}
+                  onVerDetalle={setModalDetalle}
+                  onSubirComprobante={setModalComprobante}
+                />
+              );
+            })}
           </div>
           <PaginacionSimple
             pagina={pagina}
@@ -160,7 +164,16 @@ export default function MisPedidos() {
               </button>
             </div>
             <div className="mp-modal-body">
-              <SubirComprobante pedido={modalComprobante} token={token} />
+              <SubirComprobante
+                pedidos={[modalComprobante]}
+                idPago={modalComprobante.id_pago}
+                metodoPago={modalComprobante.metodo_pago}
+                token={token}
+                onEnviado={() => {
+                  setModalComprobante(null);
+                  mostrarToast("Comprobante enviado correctamente");
+                }}
+              />
             </div>
           </div>
         </div>

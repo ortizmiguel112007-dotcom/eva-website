@@ -1,27 +1,38 @@
 import prisma from "../conexion.js"
 
 // GET /api/emprendedora/metodos-pago — obtener métodos configurados
+// Obtener datos para recibir ganancias
 export const obtenerMetodosPago = async (req, res) => {
   try {
     const emprendedora = await prisma.emprendedora.findUnique({
       where: { id_usuario: req.user.id },
       select: {
-        nequi_numero:         true,
-        bancolombia_numero:   true,
-        bancolombia_tipo:     true,
-        titular_cuenta:       true,
-        acepta_contraentrega: true,
+        nequi_numero: true,
+        bancolombia_numero: true,
+        bancolombia_tipo: true,
+        titular_cuenta: true,
       }
     })
-    if (!emprendedora) return res.status(404).json({ error: "Emprendedora no encontrada" })
+
+    if (!emprendedora) {
+      return res.status(404).json({
+        error: "Emprendedora no encontrada"
+      })
+    }
+
     res.json(emprendedora)
+
   } catch (err) {
     console.error(err)
-    res.status(500).json({ error: "Error al obtener métodos de pago" })
+    res.status(500).json({
+      error: "Error al obtener datos de pago"
+    })
   }
 }
 
-// PUT /api/emprendedora/metodos-pago — actualizar métodos configurados
+
+// PUT /api/emprendedora/metodos-pago
+// Actualizar datos para recibir ganancias
 export const actualizarMetodosPago = async (req, res) => {
   try {
     const {
@@ -29,23 +40,32 @@ export const actualizarMetodosPago = async (req, res) => {
       bancolombia_numero,
       bancolombia_tipo,
       titular_cuenta,
-      acepta_contraentrega,
     } = req.body
 
     const emprendedora = await prisma.emprendedora.update({
       where: { id_usuario: req.user.id },
       data: {
-        nequi_numero:         nequi_numero         || null,
-        bancolombia_numero:   bancolombia_numero   || null,
-        bancolombia_tipo:     bancolombia_tipo     || null,
-        titular_cuenta:       titular_cuenta       || null,
-        acepta_contraentrega: acepta_contraentrega ?? false,
+        nequi_numero: nequi_numero || null,
+        bancolombia_numero: bancolombia_numero || null,
+        bancolombia_tipo: bancolombia_numero
+          ? (bancolombia_tipo || "ahorros")
+          : null,
+        titular_cuenta: bancolombia_numero
+          ? (titular_cuenta || null)
+          : null,
       }
     })
-    res.json({ message: "Métodos de pago actualizados", emprendedora })
+
+    res.json({
+      message: "Datos para recibir ganancias actualizados",
+      emprendedora
+    })
+
   } catch (err) {
     console.error(err)
-    res.status(500).json({ error: "Error al actualizar métodos de pago" })
+    res.status(500).json({
+      error: "Error al actualizar datos de pago"
+    })
   }
 }
 

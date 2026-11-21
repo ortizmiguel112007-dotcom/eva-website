@@ -185,6 +185,9 @@ export function PedidoExito({ pedidos: pedidosIniciales, pago, token }) {
   const metodosEva = useMetodosPagoEva(token);
   const [pagoActual, setPagoActual] = useState(pago);
   const [pedidos, setPedidos] = useState(pedidosIniciales);
+  console.log("PAGO RECIBIDO:", pago);
+  console.log("PAGO ACTUAL:", pagoActual);
+  console.log("ID DEL PAGO:", pagoActual?.id_pago);
 
   const necesitaComprobante =
     pagoActual?.metodo !== "contraentrega" && pagoActual?.estado !== "aprobado";

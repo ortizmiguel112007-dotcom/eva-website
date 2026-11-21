@@ -16,6 +16,8 @@ import RegistroCliente from "./pages/Registrocliente";
 import RegistroEmprendedora from "./pages/Registroemprendedora";
 import LoginPage from "./pages/Login";
 import CrudAdmin from "./pages/Magnate";
+import RecuperarPassword from "./pages/RecuperarPassword";
+import RestablecerPassword from "./pages/RestablecerPassword";
 
 /**
  * authRoutes
@@ -31,6 +33,9 @@ export const authRoutes = (
     <Route path="/registro/cliente" element={<RegistroCliente />} />
     <Route path="/registro/emprendedora" element={<RegistroEmprendedora />} />
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/recuperar-password" element={<RecuperarPassword />} />
+
+    <Route path="/restablecer-password" element={<RestablecerPassword />} />
   </Route>
 );
 

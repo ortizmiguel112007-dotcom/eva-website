@@ -251,3 +251,23 @@
         display: none;
     }
 }
+/* Enlace de recuperación de contraseña */
+.recuperar-login-link {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -0.35rem;
+    padding-left: 1.25rem;
+}
+
+.recuperar-login-link a {
+    color: #168bc9;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.recuperar-login-link a:hover {
+    color: #0F172B;
+    text-decoration: underline;
+}
