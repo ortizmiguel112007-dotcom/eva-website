@@ -34,9 +34,16 @@ export const obtenerTokens = async (code) => {
 }
 
 export const obtenerClienteGmail = () => {
-  if (!GOOGLE_REFRESH_TOKEN) {
+  const faltantes = [
+    ['GOOGLE_CLIENT_ID', GOOGLE_CLIENT_ID],
+    ['GOOGLE_CLIENT_SECRET', GOOGLE_CLIENT_SECRET],
+    ['GOOGLE_REFRESH_TOKEN', GOOGLE_REFRESH_TOKEN],
+    ['EMAIL_USER', EMAIL_USER],
+  ].filter(([, valor]) => !valor)
+
+  if (faltantes.length) {
     throw new Error(
-      'Falta GOOGLE_REFRESH_TOKEN en las variables de entorno'
+      `Faltan variables de entorno: ${faltantes.map(([nombre]) => nombre).join(', ')}`
     )
   }
 
@@ -145,10 +152,20 @@ export const enviarCorreoHtml = async (
 
   const raw = convertirBase64Url(mensaje.join("\r\n"));
 
-  await gmail.users.messages.send({
-    userId: "me",
-    requestBody: { raw },
-  });
+  try {
+    await gmail.users.messages.send({
+      userId: "me",
+      requestBody: { raw },
+    });
+  } catch (error) {
+    const detalle =
+      error?.response?.data?.error_description ||
+      error?.response?.data?.error ||
+      error?.message ||
+      'Error desconocido'
+
+    throw new Error(`No se pudo enviar el correo a ${destinatario}: ${detalle}`)
+  }
 
   console.log(`Correo enviado a ${destinatario}`);
 };
@@ -168,12 +185,22 @@ export const enviarCorreo = async (
     html,
   })
 
-  await gmail.users.messages.send({
-    userId: 'me',
-    requestBody: {
-      raw,
-    },
-  })
+  try {
+    await gmail.users.messages.send({
+      userId: 'me',
+      requestBody: {
+        raw,
+      },
+    })
+  } catch (error) {
+    const detalle =
+      error?.response?.data?.error_description ||
+      error?.response?.data?.error ||
+      error?.message ||
+      'Error desconocido'
+
+    throw new Error(`No se pudo enviar el correo a ${destinatario}: ${detalle}`)
+  }
 
   console.log(`Correo enviado a ${destinatario}`)
 }

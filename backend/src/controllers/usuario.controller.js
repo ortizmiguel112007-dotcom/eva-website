@@ -264,11 +264,13 @@ export const solicitarRecuperacion = async (req, res) => {
       },
     });
 
-    const frontendUrl = process.env.FRONTEND_URL;
-
-    if (!frontendUrl) {
-      throw new Error("Falta configurar FRONTEND_URL");
-    }
+    // En local VITE_API_URL y FRONTEND_URL apuntan al front (5173).
+    // Si falta FRONTEND_URL, usamos VITE_API_URL como respaldo.
+    const frontendUrl = (
+      process.env.FRONTEND_URL ||
+      process.env.VITE_API_URL ||
+      "http://localhost:5173"
+    ).replace(/\/+$/, "");
 
     const enlace =
       `${frontendUrl}/restablecer-password` +
