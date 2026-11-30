@@ -1,4 +1,4 @@
-# Proyecto E-Commerce
+# Proyecto E-Commerce 
 
 Este proyecto es un sistema de e-commerce tipo Mercado Libre, con frontend en **React + Vite** y backend en **Node.js + Express + PostgreSQL**.
 
