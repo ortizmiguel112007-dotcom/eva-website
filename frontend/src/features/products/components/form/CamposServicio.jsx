@@ -30,10 +30,13 @@ export function CamposServicio({ form, setForm, errors, onPriceChange }) {
       </div>
 
       <div className="form-group">
-        <label>Duración</label>
-        <input name="duracion" value={form.duracion}
-          onChange={e => setForm(prev => ({ ...prev, duracion: e.target.value }))}
-          placeholder="Ej: 1 hora"
+        <label>Duración (minutos):</label>
+        <input name="duracion" type="text" inputMode="numeric" value={form.duracion}
+          onChange={e => setForm(prev => ({
+            ...prev,
+            duracion: e.target.value.replace(/\D/g, ""),
+          }))}
+          placeholder="Ej: 60 minutos"
         />
         {errors.duracion && <span className="error">{errors.duracion}</span>}
       </div>
