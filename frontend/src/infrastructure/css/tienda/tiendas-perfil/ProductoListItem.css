@@ -76,9 +76,37 @@
   flex-shrink: 0;
 }
 
+.pt-list-precios {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+}
+
+.pt-list-precio-original {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.pt-list-precio-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .pt-list-precio {
   font-family: 'Syne', sans-serif;
   font-size: 1rem;
   font-weight: 800;
   color: #0f172a;
+}
+
+.pt-list-descuento-badge {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
 }

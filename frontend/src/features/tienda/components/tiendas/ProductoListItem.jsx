@@ -14,6 +14,12 @@ export function ProductoListItem({ p, onNavigate, acciones, puedeComprar }) {
   const esFav = acciones.esFavorito(p.id_producto);
   const yaAgregado = acciones.yaAgregado(p.id_producto);
 
+  const d = p.descuento;
+  const precioFinal = d ? d.precio_con_descuento : Number(p.precio);
+  const porcentaje = d?.tipo === "porcentaje"
+    ? `-${d.valor}%`
+    : d ? `-${formatPrecio(d.descuento)}` : null;
+
   return (
     <div className="pt-list-item">
       <div className="pt-list-img" onClick={() => onNavigate(p.id_producto)}>
@@ -39,7 +45,13 @@ export function ProductoListItem({ p, onNavigate, acciones, puedeComprar }) {
         )}
       </div>
       <div className="pt-list-acciones">
-        <span className="pt-list-precio">{formatPrecio(p.precio)}</span>
+        <div className="pt-list-precios">
+          {d && <span className="pt-list-precio-original">{formatPrecio(p.precio)}</span>}
+          <div className="pt-list-precio-row">
+            <span className="pt-list-precio">{formatPrecio(precioFinal)}</span>
+            {porcentaje && <span className="pt-list-descuento-badge">{porcentaje}</span>}
+          </div>
+        </div>
         <div style={{ display: "flex", gap: "0.4rem" }}>
           {puedeComprar && (
             <button

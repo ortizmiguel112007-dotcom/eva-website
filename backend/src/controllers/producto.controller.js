@@ -248,6 +248,7 @@ export const obtenerProductosPublicos = async (req, res) => {
         visible: true,
         ...soloEmprendedoraActiva,
       },
+      include: { inventario: true },
       orderBy: { nombre_producto: "asc" },
     });
 
