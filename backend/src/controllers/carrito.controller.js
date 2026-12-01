@@ -2,7 +2,16 @@ import prisma from "../conexion.js";
 import { aplicarDescuento } from './reglasdescuento.controller.js'
 import { soloEmprendedoraActiva } from '../utils/filtroEmprendedoraActiva.js'
 
-// Obtener o crear carrito del usuario
+// -----------------------------------------------------------------------------
+// CONTROLADOR CARRITO DE COMPRAS
+// -----------------------------------------------------------------------------
+// Maneja el carrito del usuario autenticado: obtener/crear carrito,
+// agregar items, actualizar cantidades, eliminar items y vaciar.
+// Aplica filtro de emprendedora activa y recalcula descuentos al consultar.
+// -----------------------------------------------------------------------------
+
+// Helper: obtiene el carrito del usuario o lo crea si no existe.
+// Incluye items con producto, inventario y datos de emprendedora para la UI.
 const getOCrearCarrito = async (id_usuario) => {
   let carrito = await prisma.carrito.findUnique({
     where: { id_usuario },
@@ -54,7 +63,9 @@ const getOCrearCarrito = async (id_usuario) => {
   return carrito;
 };
 
-// GET /api/carrito — obtener carrito del usuario
+// GET /api/carrito
+// Devuelve el carrito del usuario autenticado.
+// Antes de responder, recalcula descuentos por item para mostrar precios vigentes.
 export const getCarrito = async (req, res) => {
   try {
     const carrito = await getOCrearCarrito(req.user.id)
@@ -85,7 +96,9 @@ export const getCarrito = async (req, res) => {
     res.status(500).json({ error: "Error al obtener el carrito" })
   }
 };
-// POST /api/carrito/items — agregar producto al carrito
+// POST /api/carrito/items
+// Agrega un producto al carrito o incrementa su cantidad si ya existe.
+// Valida existencia del producto, disponibilidad de stock y límite por stock actual.
 export const agregarItem = async (req, res) => {
   try {
     const { id_producto, cantidad = 1 } = req.body;
@@ -159,7 +172,9 @@ export const agregarItem = async (req, res) => {
   }
 };
 
-// PUT /api/carrito/items/:id — actualizar cantidad
+// PUT /api/carrito/items/:id
+// Actualiza la cantidad de un item del carrito.
+// Si la cantidad es <= 0, elimina el item. También valida contra stock disponible.
 export const actualizarItem = async (req, res) => {
   try {
     const id_item = Number(req.params.id);
@@ -198,7 +213,8 @@ export const actualizarItem = async (req, res) => {
   }
 };
 
-// DELETE /api/carrito/items/:id — eliminar item
+// DELETE /api/carrito/items/:id
+// Elimina un item específico del carrito por id_item.
 export const eliminarItem = async (req, res) => {
   try {
     const id_item = Number(req.params.id);
@@ -210,7 +226,8 @@ export const eliminarItem = async (req, res) => {
   }
 };
 
-// DELETE /api/carrito — vaciar carrito
+// DELETE /api/carrito
+// Vacía completamente el carrito del usuario autenticado (borra todos sus items).
 export const vaciarCarrito = async (req, res) => {
   try {
     const carrito = await prisma.carrito.findUnique({

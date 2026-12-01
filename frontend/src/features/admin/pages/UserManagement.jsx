@@ -8,8 +8,14 @@ import { ModalFotoDocumento }    from "../components/users/ModalFotoDocumento"
 
 import "@/infrastructure/css/auth/CrudAdmin.css"
 
+// Helper de UI: una emprendedora "pendiente" es la que tiene rol emprendedora pero aún no está activa.
 const esPendiente = u => u.rol === "emprendedora" && !u.activo
 
+// -----------------------------------------------------------------------------
+// PÁGINA ADMIN: Gestión de usuarios / solicitudes de emprendedoras
+// -----------------------------------------------------------------------------
+// Permite al admin revisar solicitudes, ver documento, aprobar/rechazar y
+// activar/desactivar cuentas de emprendedoras. Consume adminService (backend /admin).
 export default function UserManagement() {
   const { user } = useAuth()
 
@@ -22,6 +28,7 @@ export default function UserManagement() {
   const [fotoModal, setFotoModal]         = useState(null)
   const [pagina, setPagina]               = useState(1)
 
+  // Carga inicial de usuarios desde el backend admin.
   useEffect(() => {
     adminService.listarUsuarios()
       .then(setListaUsuarios)
@@ -36,6 +43,7 @@ export default function UserManagement() {
     setTimeout(() => setToast(null), 3000)
   }
 
+  // Acciones admin: llaman al backend y actualizan estado local para reflejar el cambio en la tabla.
   const aprobar = async id => {
     await adminService.aprobarEmprendedora(id)
     setListaUsuarios(prev => prev.map(u => u.id === id ? { ...u, activo: true } : u))
@@ -44,6 +52,7 @@ export default function UserManagement() {
 
   const rechazar = async id => {
     await adminService.rechazarEmprendedora(id)
+    // El backend devuelve la cuenta a rol usuario y la deja inactiva como solicitante rechazada.
     setListaUsuarios(prev => prev.map(u => u.id === id ? { ...u, rol: "usuario", activo: false } : u))
     mostrarToast("Solicitud rechazada")
   }
@@ -54,6 +63,7 @@ export default function UserManagement() {
     mostrarToast(res.message)
   }
 
+  // Ejecuta la acción confirmada en el modal (aprobar/rechazar/activar-desactivar).
   const ejecutarAccion = async () => {
     if (!modalData) return
     const { usuario, tipo } = modalData
@@ -69,6 +79,7 @@ export default function UserManagement() {
 
   const handleAccion = (usuario, tipo) => setModalData({ usuario, tipo })
 
+  // Filtro de vista: esta pantalla se enfoca en emprendedoras y sus estados de solicitud/cuenta.
   const usuariosFiltrados = listaUsuarios.filter(u => {
     if (u.rol !== "emprendedora") return false
     const matchBusqueda =

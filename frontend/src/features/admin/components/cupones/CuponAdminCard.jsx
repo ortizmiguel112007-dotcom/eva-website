@@ -3,10 +3,12 @@ import { formatFecha } from "@/features/admin/utils/utils"
 
 import "@/infrastructure/css/admin/cupones/CuponAdminCard.css"
 
+// Formatea el valor del cupón según tipo (porcentaje o valor fijo en COP).
 function fmtValor(tipo, valor) {
   return tipo === "porcentaje" ? `${valor}%` : "$" + Number(valor).toLocaleString("es-CO")
 }
 
+// Calcula badge visual del estado efectivo del cupón (vencido, agotado, programado, activo/inactivo).
 function getBadgeEstado(c) {
   const ahora         = new Date()
   const isVencido      = c.fecha_fin && ahora > new Date(c.fecha_fin)

@@ -5,6 +5,12 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000"
 const CarritoContext = createContext()
 const BASE = `${API_URL}/api/carrito`
 
+// -----------------------------------------------------------------------------
+// CONTEXTO GLOBAL: Carrito de compras
+// -----------------------------------------------------------------------------
+// Centraliza estado y acciones del carrito (agregar, quitar, cambiar cantidad, vaciar).
+// Soporta modo autenticado (API backend) y modo invitado (localStorage).
+// También comparte el cupón aplicado entre drawer y página /carrito.
 export const CarritoProvider = ({ children }) => {
   const [items, setItems]               = useState([])
   const [carritoAbierto, setCarritoAbierto] = useState(false)

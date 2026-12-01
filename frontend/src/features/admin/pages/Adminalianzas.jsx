@@ -10,6 +10,11 @@ import "@/infrastructure/css/products-emprend/pagos/Pagos.css"
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:3000"
 
+// -----------------------------------------------------------------------------
+// PÁGINA ADMIN: Alianzas promocionales / colaborativas
+// -----------------------------------------------------------------------------
+// Permite supervisar alianzas, aprobar/rechazar las que están pendientes,
+// desactivar alianzas activas, ver historial y exportar métricas (RF-092, RN-080).
 export default function AdminAlianzas() {
   const { token, user } = useAuth()
   const headers = { Authorization: `Bearer ${token}` }
@@ -19,6 +24,7 @@ export default function AdminAlianzas() {
   const [historialAlianza, setHistorialAlianza] = useState(null)
   const [toast, setToast] = useState(null)
 
+  // Carga el listado completo de alianzas para moderación/admin (RF-092).
   const cargar = async () => {
     setCargando(true)
     try {
@@ -35,6 +41,8 @@ export default function AdminAlianzas() {
     setTimeout(() => setToast(null), 3000)
   }
 
+  // Acciones administrativas sobre alianzas (RN-080):
+  // aprobar activa, rechazar exige motivo, desactivar permite motivo opcional.
   const handleAprobar = async (alianza) => {
     try {
       await axios.put(`${BASE}/api/admin/alianzas/${alianza.id_alianza}/aprobar`, {}, { headers })

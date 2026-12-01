@@ -2,18 +2,31 @@ import prisma from "../conexion.js";
 
 import { crearNotificacion } from './notificacion.controller.js'
 
+// -----------------------------------------------------------------------------
+// CONTROLADOR ALIANZAS / PROMOCIONES COLABORATIVAS (ADMIN + EMPRENDEDORA)
+// -----------------------------------------------------------------------------
+// Gestiona el flujo completo de alianzas:
+// creación, autorización mutua, aprobación/rechazo/desactivación admin,
+// métricas, historial, eventos públicos y vencimiento automático.
+// Incluye reglas de negocio (RN) y requisitos funcionales (RF) en endpoints clave.
+// -----------------------------------------------------------------------------
+
+// Helper interno: registra un evento en el historial (AlianzaLog) para trazabilidad.
 const registrarLog = async (id_alianza, evento, id_usuario = null, detalle = null) => {
   try {
     await prisma.alianzaLog.create({ data: { id_alianza, evento, id_usuario, detalle } })
   } catch (err) { console.error("Error registrando AlianzaLog:", err) }
 }
 
+// Helper interno: notifica a todos los administradores sobre eventos de alianzas.
 const notificarAdmins = async (titulo, mensaje, url) => {
   const admins = await prisma.user.findMany({ where: { rol: "admin" }, select: { id: true } })
   await Promise.all(admins.map(a => crearNotificacion(a.id, "alianza", titulo, mensaje, url)))
 }
 
-// GET /api/alianzas — listar alianzas de la emprendedora
+// GET /api/alianzas
+// Lista alianzas donde la emprendedora participa o es creadora.
+// Incluye creador y participantes para mostrar estado en el frontend.
 export const listarAlianzas = async (req, res) => {
   try {
     const alianzas = await prisma.alianza.findMany({
@@ -36,7 +49,10 @@ export const listarAlianzas = async (req, res) => {
   }
 };
 
-// POST /api/alianzas — crear alianza (RF-085/RN-073)
+// POST /api/alianzas
+// Crea una alianza en estado "pendiente" e invita a otra emprendedora.
+// RN-073: creadora e invitada deben ser emprendedoras activas.
+// Crea participantes, notifica invitación y registra log inicial.
 export const crearAlianza = async (req, res) => {
   try {
     const { nombre, descripcion, fecha_fin, id_invitada } = req.body;
@@ -87,7 +103,10 @@ export const crearAlianza = async (req, res) => {
   }
 };
 
-// PUT /api/alianzas/:id/autorizar — RF-087/RN-075: autorización mutua entre participantes
+// PUT /api/alianzas/:id/autorizar
+// RF-087/RN-075: registra autorización del participante actual.
+// Si todos autorizan, la alianza pasa a "pendiente_aprobacion" (RN-080)
+// y se notifica a admins para revisión final.
 export const autorizarAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -123,7 +142,10 @@ export const autorizarAlianza = async (req, res) => {
   }
 };
 
-// PUT /api/admin/alianzas/:id/aprobar — RN-080, exclusivo admin
+// PUT /api/admin/alianzas/:id/aprobar
+// RN-080: aprobación final exclusiva de admin.
+// Activa la alianza, crea sección compartida si no existe, registra log
+// y notifica a participantes.
 export const aprobarAlianzaAdmin = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -158,7 +180,9 @@ export const aprobarAlianzaAdmin = async (req, res) => {
   }
 };
 
-// PUT /api/admin/alianzas/:id/rechazar — RN-080
+// PUT /api/admin/alianzas/:id/rechazar
+// RN-080: rechazo administrativo con motivo obligatorio.
+// Registra log y notifica a participantes con el motivo.
 export const rechazarAlianzaAdmin = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -183,7 +207,9 @@ export const rechazarAlianzaAdmin = async (req, res) => {
   }
 };
 
-// PUT /api/admin/alianzas/:id/desactivar — RN-080, el admin puede desactivar una alianza ACTIVA en cualquier momento
+// PUT /api/admin/alianzas/:id/desactivar
+// RN-080: el admin puede desactivar una alianza activa en cualquier momento.
+// Registra log y notifica a participantes (motivo opcional).
 export const desactivarAlianzaAdmin = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -207,7 +233,9 @@ export const desactivarAlianzaAdmin = async (req, res) => {
   }
 };
 
-// PUT /api/alianzas/:id/finalizar — el creador puede finalizar su propia alianza activa
+// PUT /api/alianzas/:id/finalizar
+// Permite al creador finalizar su propia alianza activa.
+// Actualiza estado/fecha_fin y registra evento en historial.
 export const finalizarAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -229,7 +257,8 @@ export const finalizarAlianza = async (req, res) => {
   }
 };
 
-// GET /api/alianzas/emprendedoras — listar emprendedoras para invitar
+// GET /api/alianzas/emprendedoras
+// Lista emprendedoras activas disponibles para invitar (excluye a la usuaria actual).
 export const listarEmprendedoras = async (req, res) => {
   try {
     const emprendedoras = await prisma.user.findMany({
@@ -243,7 +272,8 @@ export const listarEmprendedoras = async (req, res) => {
   }
 };
 
-// GET /api/admin/alianzas — RF-092
+// GET /api/admin/alianzas
+// RF-092: listado administrativo de todas las alianzas para supervisión/moderación.
 export const listarTodasAlianzasAdmin = async (req, res) => {
   try {
     const alianzas = await prisma.alianza.findMany({
@@ -260,7 +290,9 @@ export const listarTodasAlianzasAdmin = async (req, res) => {
   }
 };
 
-// GET /api/admin/alianzas/:id/historial — RF-090/RN-078 (solo consulta, admin o participante)
+// GET /api/admin/alianzas/:id/historial
+// RF-090/RN-078: consulta de historial de alianza.
+// Acceso permitido a admin o participantes; solo lectura.
 export const historialAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -284,7 +316,8 @@ export const historialAlianza = async (req, res) => {
   }
 };
 
-// POST /api/alianzas/:id/evento — tracking público (RF-089)
+// POST /api/alianzas/:id/evento
+// RF-089: tracking público de eventos (visita/clic) para métricas de alianza.
 export const registrarEventoAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -300,7 +333,8 @@ export const registrarEventoAlianza = async (req, res) => {
   }
 };
 
-// Construye métricas: visitas, clics y ventas (via DetallePedido -> Producto -> Seccion.id_alianza)
+// Helper interno: construye métricas de una alianza.
+// Combina eventos (visitas/clics) y ventas asociadas a productos de secciones de la alianza.
 const construirMetricasAlianza = async (id_alianza) => {
   const eventos = await prisma.alianzaEvento.groupBy({
     by: ["tipo"], where: { id_alianza }, _count: { tipo: true },
@@ -321,7 +355,8 @@ const construirMetricasAlianza = async (id_alianza) => {
   return { visitas, clics, total_ventas: totalVentas, ingreso_total: ingresoTotal };
 };
 
-// GET /api/alianzas/:id/metricas — RF-089, accesible a participantes y admin (RN-077)
+// GET /api/alianzas/:id/metricas
+// RF-089/RN-077: métricas de una alianza, accesibles a participantes y admin.
 export const metricasAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -340,7 +375,8 @@ export const metricasAlianza = async (req, res) => {
   }
 };
 
-// GET /api/admin/alianzas/metricas/export?formato=pdf|excel — RN-077
+// GET /api/admin/alianzas/metricas/export?formato=pdf|excel
+// RN-077: exporta métricas de alianzas activas para administración (PDF/Excel).
 export const exportarMetricasAlianzas = async (req, res) => {
   try {
     const formato = req.query.formato === "excel" ? "excel" : "pdf";
@@ -388,6 +424,7 @@ export const exportarMetricasAlianzas = async (req, res) => {
 };
 
 // GET /api/alianzas/:id/seccion
+// Obtiene la sección asociada a una alianza (útil para publicar productos en alianza).
 export const obtenerSeccionAlianza = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -401,6 +438,7 @@ export const obtenerSeccionAlianza = async (req, res) => {
 };
 
 // GET /api/alianzas/mis-secciones
+// Devuelve las secciones de alianzas activas donde participa la emprendedora autenticada.
 export const misSeccionesAlianza = async (req, res) => {
   try {
     const alianzas = await prisma.alianza.findMany({
@@ -420,7 +458,9 @@ export const misSeccionesAlianza = async (req, res) => {
   }
 };
 
-// GET /api/publico/alianza/:id — RF-093 (lectura), y contabiliza "visita" (RF-089)
+// GET /api/publico/alianza/:id
+// RF-093: vista pública de una alianza (lectura).
+// Retorna participantes, secciones y productos visibles/activos de la alianza.
 export const tiendaAlianzaPublica = async (req, res) => {
   try {
     const id_alianza = Number(req.params.id);
@@ -439,7 +479,9 @@ export const tiendaAlianzaPublica = async (req, res) => {
   }
 };
 
-// GET /api/publico/alianzas — RF-088/RN-076: solo "activa" Y vigente en fechas
+// GET /api/publico/alianzas
+// RF-088/RN-076: lista alianzas públicas activas y vigentes por fecha.
+// Incluye preview de productos para mostrar en vitrina pública.
 export const listarAlianzasPublicas = async (req, res) => {
   try {
     const ahora = new Date();
@@ -468,7 +510,8 @@ export const listarAlianzasPublicas = async (req, res) => {
   }
 };
 
-// Job automático — RN-076: mueve a "finalizada" las alianzas activas cuya fecha_fin ya pasó
+// Job automático (programado)
+// RN-076: finaliza alianzas activas cuya fecha_fin ya pasó y registra log "vencida".
 export const vencerAlianzasExpiradas = async () => {
   try {
     const ahora = new Date();

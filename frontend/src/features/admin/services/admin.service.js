@@ -1,5 +1,7 @@
 import axios from "axios";
 
+// Servicio frontend para acciones administrativas de usuarios/auditoría.
+// Centraliza llamadas HTTP al backend /admin y adjunta el token JWT desde localStorage.
 const BASE_URL = `${import.meta.env.VITE_API_URL || "http://localhost:3000"}/admin`
 
 const getHeaders = () => ({

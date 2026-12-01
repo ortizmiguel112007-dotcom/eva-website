@@ -10,6 +10,11 @@ import "@/infrastructure/css/admin/cupones/AdminCupones.css"
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:3000"
 
+// -----------------------------------------------------------------------------
+// PÁGINA ADMIN: Supervisión de cupones
+// -----------------------------------------------------------------------------
+// El admin puede auditar cupones de toda la plataforma, exportar métricas y
+// desactivar cupones por uso indebido (RN-089). No crea/edita/reactiva cupones ajenos.
 export default function AdminCupones() {
   const [cupones, setCupones]                   = useState([])
   const [cargando, setCargando]                 = useState(true)
@@ -19,6 +24,7 @@ export default function AdminCupones() {
   const [cuponADesactivar, setCuponADesactivar] = useState(null) // RF-101/RN-089
   const [exportando, setExportando]             = useState(false)
 
+  // Carga todos los cupones para vista administrativa (incluye datos de la emprendedora dueña).
   const cargar = () => {
     setCargando(true)
     axios.get(`${BASE}/api/admin/cupones`, { headers: getHeaders() })

@@ -13,6 +13,12 @@ import { useFiltrosCatalogo } from "@/features/tienda/hooks/catalogo/useFiltrosC
 import { useProductosFiltrados } from "@/features/tienda/hooks/catalogo/useProductosFiltrados"
 import { tiendaService } from "@/features/tienda/services/tienda.service"
 
+// -----------------------------------------------------------------------------
+// PÁGINA TIENDA: Catálogo de productos
+// -----------------------------------------------------------------------------
+// Componente de composición: une hero, filtros, toolbar y grid.
+// La data se carga con useCatalogo y se filtra/pagina en cliente con hooks dedicados.
+// Admite inyectar un GridComponent distinto para reutilizar la misma pantalla.
 export default function Catalogo({
   // props opcionales — usuario las pasa, tienda no
   GridComponent,

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+// Hook de estado de filtros del catálogo (búsqueda, tipo, categorías, orden, rango, paginación).
+// Centraliza la lógica de interacción del sidebar/toolbar para mantener Catalogo.jsx limpio.
 export function useFiltrosCatalogo(precioMax) {
     const [busqueda, setBusqueda] = useState("");
     const [tipoActivo, setTipoActivo] = useState("");
