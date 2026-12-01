@@ -14,6 +14,12 @@ import "@/infrastructure/css/tienda/carrito/Carrito.css";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
+// -----------------------------------------------------------------------------
+// PÁGINA TIENDA: Carrito de compras
+// -----------------------------------------------------------------------------
+// Muestra items agrupados por sección/emprendedora, permite validar cupón,
+// elegir método de pago y confirmar la compra.
+// Al confirmar, llama al backend para crear pago/pedidos y luego muestra pantalla de éxito.
 export default function Carrito() {
   const navigate = useNavigate();
   const { token } = useAuth();
@@ -43,9 +49,10 @@ export default function Carrito() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // 🆕 agrupado por id_seccion (no por nombre) — así coincide 1:1 con
-  // secciones_aplicables que devuelve el backend y con cómo pedido.controller
-  // parte el carrito en pedidos separados
+  // Agrupa items por id_seccion para:
+  // 1) mostrar bloques por tienda/emprendedora en UI
+  // 2) validar correctamente cupones por sección aplicable
+  // 3) alinearse con la lógica del backend que crea un pedido por sección
   const gruposEmprendedora = useMemo(() => {
     const grupos = {};
     items.forEach((item) => {
@@ -67,7 +74,7 @@ export default function Carrito() {
   const { metodosDisponibles, cargando: cargandoMetodos } =
     useMetodosDisponibles(token);
 
-  // 🆕 valida contra secciones_aplicables antes de aceptar el cupón
+  // Valida cupón en backend y confirma que aplique a alguna sección presente en el carrito.
   const handleAplicarCupon = async () => {
     if (!codigoCupon.trim()) return;
     setCuponError("");
@@ -96,6 +103,8 @@ export default function Carrito() {
     }
   };
 
+  // Confirma la compra: valida sesión/método, envía payload al backend,
+  // vacía carrito local/remoto y muestra resultado (pantalla de éxito).
   const handleConfirmar = async () => {
     if (!token) {
       navigate("/login", { state: { from: "/carrito" } });

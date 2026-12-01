@@ -4,10 +4,14 @@ import "@/infrastructure/css/admin/productos/TablaProductosAdmin.css"
 
 const PAGE_SIZE = 10
 
+// Tabla administrativa de productos.
+// Presenta datos clave y expone acciones según estado:
+// - pendiente: aprobar / rechazar
+// - activo/no pendiente: mostrar u ocultar, eliminar/deshabilitar, destacar/quitar destacado
 export function TablaProductosAdmin({
   productos, pagina,
   onToggleVisible, onToggleDestacado,
-  onAprobar, onRechazar, onEliminar   // 🆕
+  onAprobar, onRechazar, onEliminar
 }) {
   return (
     <div className="ap-table-wrapper">

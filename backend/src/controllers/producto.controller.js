@@ -5,6 +5,19 @@ import { crearNotificacion } from "./notificacion.controller.js";
 import { soloEmprendedoraActiva } from "../utils/filtroEmprendedoraActiva.js";
 import { registrarAuditoria } from "../services/auditoria.service.js";
 
+// -----------------------------------------------------------------------------
+// CONTROLADOR PRODUCTOS / ITEMS (ADMIN + EMPRENDEDORA)
+// -----------------------------------------------------------------------------
+// Maneja el ciclo de vida de productos/servicios:
+// creación, listado, aprobación/rechazo, visibilidad, actualización y deshabilitación.
+// Incluye reglas de negocio (duplicados, validaciones, permisos), notificaciones
+// y auditoría para trazabilidad de acciones administrativas.
+// -----------------------------------------------------------------------------
+
+// POST /crearitem (emprendedora autenticada)
+// Crea un producto/servicio en estado "pendiente" y visible=false.
+// Valida sección, datos obligatorios, duplicados, duración y stock inicial.
+// Registra auditoría y notifica a administradores para revisión.
 export const crearItem = async (req, res) => {
   console.log("=== CREAR ITEM ===");
   console.log("USER:", req.user);
@@ -170,6 +183,9 @@ export const crearItem = async (req, res) => {
   }
 };
 
+// GET /seccion/:id_seccion
+// Lista items activos de una sección pública/consultable, con filtro opcional por categoría.
+// Solo incluye productos de emprendedoras activas (filtro compartido).
 export const obtenerItems = async (req, res) => {
   try {
     const id_seccion = Number(req.params.id_seccion);
@@ -192,6 +208,9 @@ export const obtenerItems = async (req, res) => {
   }
 };
 
+// GET /:id
+// Obtiene el detalle de un item por ID, incluyendo inventario, sección, alianza y emprendedora.
+// Calcula descuento dinámico antes de responder (si aplica).
 export const obtenerItemPorId = async (req, res) => {
   try {
     const item = await prisma.producto.findFirst({
@@ -237,6 +256,9 @@ export const obtenerItemPorId = async (req, res) => {
   }
 };
 
+// GET /tienda/:id_emprendedora
+// Lista productos públicos activos y visibles de la tienda principal de una emprendedora.
+// Excluye productos de secciones de alianza (id_alianza null) y adjunta descuentos calculados.
 export const obtenerProductosPublicos = async (req, res) => {
   try {
     const id_emprendedora = Number(req.params.id_emprendedora);
@@ -274,6 +296,9 @@ export const obtenerProductosPublicos = async (req, res) => {
   }
 };
 
+// PATCH /:id/visible
+// Alterna la visibilidad pública del producto (visible/oculto).
+// Registra auditoría con acción PUBLICAR u OCULTAR según el nuevo estado.
 export const toggleVisible = async (req, res) => {
   try {
     const id_producto = Number(req.params.id);
@@ -313,6 +338,9 @@ export const toggleVisible = async (req, res) => {
   }
 };
 
+// PUT /:id
+// Actualiza datos del producto y, si no es servicio, también su inventario.
+// Verifica permisos (admin o creador) y registra auditoría de la actualización.
 export const actualizarItem = async (req, res) => {
   try {
     const id_producto = Number(req.params.id);
@@ -413,7 +441,10 @@ export const actualizarItem = async (req, res) => {
   }
 };
 
-// Deshabilitar (soft delete)
+// DELETE /:id
+// Deshabilita un producto (soft delete): estado_producto="inactivo", visible=false.
+// Si lo hace admin sobre un producto pendiente, se registra como RECHAZAR; si no, DESHABILITAR.
+// Puede incluir motivo, lo guarda en auditoría y notifica a la emprendedora.
 export const eliminarItem = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -503,6 +534,9 @@ export const eliminarItem = async (req, res) => {
   }
 };
 
+// GET /admin/todos
+// Listado administrativo de productos no inactivos, con inventario y dueña/emprendedora.
+// Sirve como fuente de datos para la tabla de moderación de productos en el panel admin.
 export const listarTodosAdmin = async (req, res) => {
   try {
     const productos = await prisma.producto.findMany({
@@ -529,6 +563,9 @@ export const listarTodosAdmin = async (req, res) => {
   }
 };
 
+// GET /mis-items
+// Lista los items propios de la emprendedora autenticada (propios y de sus secciones).
+// Incluye inventario, datos de alianza/sección y calcula descuentos para mostrar precios finales.
 export const listarMisItems = async (req, res) => {
   try {
     const id_usuario = req.user.id;
@@ -577,6 +614,9 @@ export const listarMisItems = async (req, res) => {
   }
 };
 
+// PATCH /:id/aprobar (admin)
+// Aprueba un producto pendiente: lo marca como activo y visible.
+// Registra auditoría y notifica a la emprendedora dueña del producto.
 export const aprobarProducto = async (req, res) => {
   try {
     const id_producto = Number(req.params.id);

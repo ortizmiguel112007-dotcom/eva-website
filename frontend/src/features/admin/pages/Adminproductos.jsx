@@ -13,6 +13,12 @@ import "@/infrastructure/css/auth/CrudAdmin.css";
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
 const PAGE_SIZE = 10;
 
+// -----------------------------------------------------------------------------
+// PÁGINA ADMIN: Gestión de productos
+// -----------------------------------------------------------------------------
+// Panel de moderación de productos: lista, filtra, aprueba pendientes,
+// oculta/muestra, destaca/quita destacado y deshabilita/rechaza con motivo.
+// Consume endpoints de /api/items (admin/todos, aprobar, visible, delete).
 export default function AdminProductos() {
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -25,6 +31,7 @@ export default function AdminProductos() {
   const [errorMotivo, setErrorMotivo] = useState(""); 
   const navigate = useNavigate();
 
+  // Carga inicial de productos para moderación administrativa.
   useEffect(() => {
     axios
       .get(`${BASE}/api/items/admin/todos`, { headers: getHeaders() })
@@ -42,6 +49,7 @@ export default function AdminProductos() {
     setTimeout(() => setToast(null), 3000);
   };
 
+  // Cambia visibilidad pública del producto (PATCH /:id/visible).
   const toggleVisible = async (id, visible) => {
     try {
       await axios.patch(
@@ -60,14 +68,15 @@ export default function AdminProductos() {
     }
   };
 
- const toggleDestacado = async (id, destacado) => {
-  // Si todavía no está destacado, ir al módulo de solicitudes
+  // Gestión de destacado desde admin:
+  // - si no está destacado, redirige al módulo de destacados/solicitudes;
+  // - si ya está destacado, permite retirarlo directamente.
+  const toggleDestacado = async (id, destacado) => {
   if (!destacado) {
     navigate("/admin/destacados");
     return;
   }
 
-  // Si ya está destacado, permitir retirarlo
   try {
     await axios.put(
       `${BASE}/api/admin/destacados/${id}/desactivar`,
@@ -92,7 +101,7 @@ export default function AdminProductos() {
   }
 };
 
-  // 🆕 Aprobar
+  // Aprueba un producto pendiente (PATCH /:id/aprobar) y lo refleja como activo/visible en UI.
   const aprobarProducto = async (id) => {
     try {
       await axios.patch(
@@ -113,7 +122,8 @@ export default function AdminProductos() {
     }
   };
 
-  // 🆕 Ejecutar acción del modal (rechazar/eliminar)
+  // Ejecuta rechazo/deshabilitación desde modal con motivo obligatorio.
+  // El backend diferencia rechazo vs deshabilitación según estado/rol y registra auditoría.
   const ejecutarAccion = async () => {
     if (!motivo.trim()) {
       setErrorMotivo("El motivo es obligatorio");
@@ -144,6 +154,7 @@ export default function AdminProductos() {
     }
   };
 
+  // Filtros locales: búsqueda por nombre/emprendedora + estado/visibilidad/destacado.
   const filtrados = productos.filter((p) => {
     const matchB =
       p.nombre_producto?.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -154,7 +165,7 @@ export default function AdminProductos() {
       filtro === "todos"
         ? true
         : filtro === "pendientes"
-          ? p.estado_producto === "pendiente" // 🆕
+          ? p.estado_producto === "pendiente"
           : filtro === "activos"
             ? p.visible
             : filtro === "ocultos"

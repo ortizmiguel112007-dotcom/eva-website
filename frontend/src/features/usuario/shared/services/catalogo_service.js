@@ -1,6 +1,8 @@
 // shared/services/catalogo.service.js
 import axios from "axios";
 
+// Servicio compartido de catálogo/tienda pública.
+// Encapsula endpoints públicos y de consulta de productos/comentarios usados por la UI.
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const BASE = `${API_URL}/api/publico`;
 const ITEMS = `${API_URL}/api/items`;

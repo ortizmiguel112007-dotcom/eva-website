@@ -13,6 +13,11 @@ import "@/infrastructure/css/auth/CrudAdmin.css"
 
 const POR_PAGINA = 3
 
+// -----------------------------------------------------------------------------
+// PÁGINA USUARIO: Seguimiento de pedidos
+// -----------------------------------------------------------------------------
+// Vista enfocada en rastrear estado de pedidos activos (excluye cancelados).
+// Reutiliza datos de /api/cliente/pedidos y muestra tarjetas de seguimiento.
 export default function SeguimientoPedidos() {
   const navigate  = useNavigate()
   const { token } = useAuth()

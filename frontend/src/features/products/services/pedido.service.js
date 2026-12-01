@@ -1,5 +1,7 @@
 import axios from 'axios'
 
+// Servicio frontend para pedidos (emprendedora/admin según endpoint/ruta protegida).
+// Centraliza llamadas a /api/pedidos con token de autenticación.
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const BASE_URL = `${API_URL}/api/pedidos`
 

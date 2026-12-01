@@ -3,6 +3,7 @@ import { MdOutlineQrCode2 } from "react-icons/md"
 import { formatPrecio } from "@/features/tienda/utils/utils"
 import "@/infrastructure/css/tienda/carrito/ResumenPedido.css"
 
+// Métodos de pago disponibles en UI (luego se filtran por los habilitados para la compra actual).
 const METODOS = [
   {
     id:    "nequi",
@@ -24,6 +25,8 @@ const METODOS = [
   },
 ]
 
+// Panel lateral del carrito: resumen por tienda, cupón, método de pago, nota y confirmación.
+// El descuento del cupón se calcula por grupo/sección aplicable (no global ciego).
 export function ResumenPedido({
   gruposEmprendedora, total, cupon, cuponError,
   codigoCupon, setCodigoCupon, onAplicarCupon,

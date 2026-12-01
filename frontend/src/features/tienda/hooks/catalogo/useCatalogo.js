@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 
+// Hook de carga base del catálogo.
+// Recibe la función fetch (servicio) para reutilizarse en distintos contextos.
 export function useCatalogo(fetchFn) {
     const [todos, setTodos] = useState([]);
     const [cargando, setCargando] = useState(true);

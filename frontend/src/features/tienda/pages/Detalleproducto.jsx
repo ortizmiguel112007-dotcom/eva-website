@@ -26,6 +26,12 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 import "@/infrastructure/css/tienda/detalle/DetalleProducto.css";
 
+// -----------------------------------------------------------------------------
+// PÁGINA TIENDA: Detalle del producto
+// -----------------------------------------------------------------------------
+// Muestra información completa de un producto/servicio: precio, descuento, stock,
+// reseñas, relacionados, favoritos y acción de compra/reserva.
+// También valida si el usuario puede comentar (pedido entregado con ese producto).
 export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -46,6 +52,7 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
     setTimeout(() => setToast(null), 3000);
   };
 
+  // Carga estado inicial de favorito: desde API si hay sesión, o desde localStorage si es visitante.
   useEffect(() => {
     if (token) {
       axios
@@ -60,6 +67,8 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
     }
   }, [id, token]);
 
+  // Carga principal del detalle: producto, relacionados, comentarios y elegibilidad para reseña.
+  // La reseña solo se habilita si existe un pedido entregado que contenga este producto.
   useEffect(() => {
     const cargar = async () => {
       setCargando(true);
@@ -109,6 +118,7 @@ export default function DetalleProducto({ token, rutaCatalogo = "/catalogo" }) {
   const stock = producto?.inventario?.cantidad ?? 0;
   const agotado = stock === 0;
 
+  // Agrega el producto al carrito con la cantidad seleccionada (usa precio final con descuento si aplica).
   const handleAgregar = () => {
     if (!producto) return;
     agregarAlCarrito(

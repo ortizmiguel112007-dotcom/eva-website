@@ -1,7 +1,16 @@
 import prisma from "../conexion.js";
 import { crearNotificacion } from "./notificacion.controller.js";
 
-// GET /api/cupones — cupones de la emprendedora
+// -----------------------------------------------------------------------------
+// CONTROLADOR CUPONES (EMPRENDEDORA + ADMIN)
+// -----------------------------------------------------------------------------
+// Gestiona cupones de descuento: creación, activación/desactivación, validación,
+// métricas y exportación. Aplica reglas de negocio (RN) como vigencia, límites
+// de uso y restricciones de administración (admin solo desactiva, no crea/edita).
+// -----------------------------------------------------------------------------
+
+// GET /api/cupones
+// Lista los cupones creados por la emprendedora autenticada.
 export const listarCupones = async (req, res) => {
   try {
     const cupones = await prisma.cupon.findMany({
@@ -15,7 +24,10 @@ export const listarCupones = async (req, res) => {
   }
 };
 
-// POST /api/cupones — crear cupón (RN-083: solo emprendedora, validado por rol en la ruta)
+// POST /api/cupones
+// Crea un cupón para la emprendedora autenticada (rol validado en ruta).
+// Valida tipo/valor/código único. RN-084: si inicia en futuro, nace inactivo.
+// Si nace activo, notifica a usuarios clientes sobre el nuevo cupón.
 export const crearCupon = async (req, res) => {
   try {
     const { codigo, tipo, valor, descripcion, fecha_inicio, fecha_fin, limite_usos } = req.body;
@@ -64,7 +76,9 @@ export const crearCupon = async (req, res) => {
   }
 };
 
-// PUT /api/cupones/:id/toggle — activar/desactivar (dueño)
+// PUT /api/cupones/:id/toggle
+// Activa/desactiva un cupón propio (dueño).
+// Solo la emprendedora creadora puede cambiar su estado desde este endpoint.
 export const toggleCupon = async (req, res) => {
   try {
     const id_cupon = Number(req.params.id);
@@ -83,7 +97,9 @@ export const toggleCupon = async (req, res) => {
   }
 };
 
-// PUT /api/admin/cupones/:id/desactivar — RN-089: admin puede desactivar cualquiera
+// PUT /api/admin/cupones/:id/desactivar
+// RN-089: el admin puede desactivar cualquier cupón (uso indebido/moderación).
+// No lo reactiva ni lo edita; además notifica a la emprendedora dueña con el motivo.
 export const desactivarCuponAdmin = async (req, res) => {
   try {
     const id_cupon = Number(req.params.id);
@@ -106,7 +122,9 @@ export const desactivarCuponAdmin = async (req, res) => {
   }
 };
 
-// DELETE /api/cupones/:id — eliminar cupón (dueño)
+// DELETE /api/cupones/:id
+// Elimina un cupón propio. Solo el dueño puede eliminarlo.
+// (La UI admin no usa esta acción para respetar reglas de moderación.)
 export const eliminarCupon = async (req, res) => {
   try {
     const id_cupon = Number(req.params.id);
@@ -122,7 +140,10 @@ export const eliminarCupon = async (req, res) => {
   }
 };
 
-// POST /api/cupones/validar — validación previa (preview en el carrito, RF-097)
+// POST /api/cupones/validar
+// Validación previa de cupón (preview en carrito, RF-097).
+// Verifica existencia, estado, vigencia y límite de usos.
+// Retorna datos del cupón y secciones aplicables para calcular descuento por tienda.
 export const validarCupon = async (req, res) => {
   try {
     const { codigo } = req.body;
@@ -165,7 +186,9 @@ export const validarCupon = async (req, res) => {
   }
 };
 
-// GET /api/admin/cupones — todos (admin)
+// GET /api/admin/cupones
+// Lista todos los cupones de la plataforma para supervisión administrativa.
+// Incluye datos básicos de la emprendedora dueña.
 export const listarTodosCuponesAdmin = async (req, res) => {
   try {
     const cupones = await prisma.cupon.findMany({
@@ -179,7 +202,8 @@ export const listarTodosCuponesAdmin = async (req, res) => {
   }
 };
 
-// GET /api/cupones/publicos — activos y vigentes para clientes
+// GET /api/cupones/publicos
+// Lista cupones activos y vigentes visibles para clientes.
 export const listarCuponesPublicos = async (req, res) => {
   try {
     const ahora = new Date();
@@ -199,7 +223,9 @@ export const listarCuponesPublicos = async (req, res) => {
   }
 };
 
-// GET /api/cupones/:id/metricas — RF-098, uso propio (dueño)
+// GET /api/cupones/:id/metricas
+// RF-098: métricas de uso de un cupón propio (solo dueño).
+// Devuelve usos, límite, total descontado e historial de usos con cliente/pedido.
 export const metricasCupon = async (req, res) => {
   try {
     const id_cupon = Number(req.params.id);
@@ -228,7 +254,9 @@ export const metricasCupon = async (req, res) => {
   }
 };
 
-// GET /api/admin/cupones/metricas/export?formato=pdf|excel — RN-086
+// GET /api/admin/cupones/metricas/export?formato=pdf|excel
+// RN-086: exporta métricas de cupones para administración (PDF o Excel).
+// Consolida usos y monto total descontado por cupón.
 export const exportarMetricasCupones = async (req, res) => {
   try {
     const formato = req.query.formato === "excel" ? "excel" : "pdf";
@@ -274,7 +302,9 @@ export const exportarMetricasCupones = async (req, res) => {
   }
 };
 
-// Job automático — RN-084: activa/desactiva cupones según fechas
+// Job automático (programado en servidor/cron interno)
+// RN-084: sincroniza estado de cupones según fechas y límite de usos.
+// Desactiva vencidos/agotados y activa los que entran en vigencia.
 export const actualizarEstadoCupones = async () => {
   try {
     const ahora = new Date();

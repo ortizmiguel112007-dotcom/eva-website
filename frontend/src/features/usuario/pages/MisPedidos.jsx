@@ -24,6 +24,11 @@ const TABS = [
 
 const POR_PAGINA = 5;
 
+// -----------------------------------------------------------------------------
+// PÁGINA USUARIO: Historial de pedidos (Mis pedidos)
+// -----------------------------------------------------------------------------
+// Lista pedidos del cliente, permite filtrar por estado, paginar, ver detalle,
+// subir comprobante y dejar reseña. Usa /api/cliente/pedidos como fuente principal.
 export default function MisPedidos() {
   const navigate = useNavigate();
   const { token } = useAuth();

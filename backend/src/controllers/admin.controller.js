@@ -5,10 +5,22 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { validarUsuario } from "../utils/validarUsuario.js";
 
-// Normalizar rol para el token (mismo helper que en usuario.controller)
+// -----------------------------------------------------------------------------
+// CONTROLADOR ADMIN - GESTIÓN DE USUARIOS
+// -----------------------------------------------------------------------------
+// Este controlador concentra las acciones administrativas sobre usuarios:
+// listar, crear, editar, activar/desactivar, aprobar/rechazar emprendedoras,
+// cambiar roles y consultar auditoría.
+// Las rutas están protegidas por verificarToken + soloAdmin en admin.route.js.
+// -----------------------------------------------------------------------------
+
+// Normaliza el nombre del rol para el token/JWT.
+// En BD puede existir "administrador", pero en frontend se usa "admin".
 const normalizarRol = (rol) => (rol === "administrador" ? "admin" : rol);
 
-// GET /admin/usuarios - Todos excepto administradores
+// GET /admin/usuarios
+// Lista usuarios gestionables por el admin (excluye cuentas admin/administrador).
+// Incluye datos básicos y foto_documento para revisar solicitudes de emprendedora.
 export const GetUsuarios = async (req, res) => {
   try {
     const usuarios = await prisma.user.findMany({
@@ -33,7 +45,9 @@ export const GetUsuarios = async (req, res) => {
   }
 };
 
-// POST /admin/usuarios - Crear usuario directo
+// POST /admin/usuarios/create
+// Permite al admin crear un usuario directamente desde el panel.
+// Valida datos, evita emails duplicados, hashea contraseña y crea la cuenta verificada/activa.
 export const CreateUsuarioAdmin = async (req, res) => {
   const { nombre, email, telefono, password } = req.body;
 
@@ -67,7 +81,9 @@ export const CreateUsuarioAdmin = async (req, res) => {
   }
 };
 
-// PUT /admin/usuarios/:id - Actualizar datos
+// PUT /admin/usuarios/:id
+// Actualiza datos básicos de un usuario (nombre, email, teléfono, contraseña).
+// Valida formato, verifica existencia y evita que el email quede duplicado.
 export const UpdateUsuario = async (req, res) => {
   const { id } = req.params;
   const { nombre, email, telefono, password } = req.body;
@@ -122,7 +138,9 @@ export const UpdateUsuario = async (req, res) => {
   }
 };
 
-// PATCH /admin/usuarios/:id/estado - Toggle activo
+// PATCH /admin/usuarios/:id/estado
+// Activa o desactiva una cuenta (toggle).
+// Además registra un evento en auditoría para trazabilidad administrativa.
 export const ToggleEstadoUsuario = async (req, res) => {
   const { id } = req.params;
 
@@ -162,7 +180,11 @@ export const ToggleEstadoUsuario = async (req, res) => {
   }
 };
 
-// PUT /admin/usuarios/:id/aprobar — aprobar emprendedora
+// PUT /admin/usuarios/:id/aprobar
+// Aprueba la solicitud de emprendedora.
+// Si ya existe perfil de emprendedora, solo reactiva la cuenta.
+// Si es primera aprobación, crea emprendedora + sección "Mi tienda" en transacción,
+// registra auditoría, notifica y envía correo de aprobación.
 export const aprobarEmprendedora = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -229,7 +251,10 @@ export const aprobarEmprendedora = async (req, res) => {
   }
 };
 
-// PUT /admin/usuarios/:id/rol — cambiar rol + nuevo token normalizado
+// PUT /admin/usuarios/:id/rol
+// Cambia el rol de un usuario y registra la acción en auditoría.
+// Si el nuevo rol es emprendedora, crea perfil/sección inicial si no existen.
+// Retorna un nuevo token con el rol normalizado para mantener consistencia de sesión.
 export const cambiarRol = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -304,6 +329,8 @@ export const cambiarRol = async (req, res) => {
 };
 
 // GET /admin/auditoria
+// Devuelve el historial de auditoría administrativa (acciones sobre registros).
+// Se usa en el frontend para seguimiento y control de cambios.
 export const listarAuditoria = async (req, res) => {
   try {
     const registros = await prisma.auditoria.findMany({
@@ -317,6 +344,10 @@ export const listarAuditoria = async (req, res) => {
   }
 };
 
+// PUT /admin/usuarios/:id/rechazar
+// Rechaza la solicitud de emprendedora.
+// Deja al usuario con rol "usuario", lo desactiva como emprendedora solicitante,
+// registra auditoría y envía notificación interna.
 export const rechazarEmprendedora = async (req, res) => {
   try {
     const id = Number(req.params.id);

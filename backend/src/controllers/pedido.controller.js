@@ -9,7 +9,17 @@ import { crearFactura } from "./factura.controller.js";
 import { soloEmprendedoraActiva } from "../utils/filtroEmprendedoraActiva.js";
 import { registrarAuditoria } from "../services/auditoria.service.js";
 
-// GET /api/pedidos — pedidos de la emprendedora logueada
+// -----------------------------------------------------------------------------
+// CONTROLADOR PEDIDOS (CLIENTE / EMPRENDEDORA / ADMIN)
+// -----------------------------------------------------------------------------
+// Gestiona creación de pedidos desde carrito, consulta de historial/seguimiento,
+// detalle, listado por rol y cambios de estado logístico.
+// Incluye validaciones de stock/cupones, transacciones, auditoría, notificaciones,
+// movimientos de inventario y generación/envío de factura según estado de pago.
+// -----------------------------------------------------------------------------
+
+// GET /api/pedidos
+// Lista pedidos recibidos por la emprendedora autenticada (sus secciones).
 export const listarPedidos = async (req, res) => {
   try {
     const emprendedora = await prisma.emprendedora.findUnique({
@@ -45,8 +55,10 @@ export const listarPedidos = async (req, res) => {
   }
 };
 
-// PUT /api/pedidos/:id/estado — cambiar estado LOGÍSTICO del pedido
-// Los estados relacionados con el pago los maneja pago.controller.js.
+// PUT /api/pedidos/:id/estado
+// Cambia el estado LOGÍSTICO del pedido (enviado/entregado/cancelado).
+// Los estados de pago se gestionan en pago.controller.js.
+// RN-030: solo admin puede cancelar. Registra auditoría y notifica al cliente.
 export const cambiarEstadoPedido = async (req, res) => {
   try {
     const id_pedido = Number(req.params.id);
@@ -132,7 +144,8 @@ export const cambiarEstadoPedido = async (req, res) => {
   }
 };
 
-// GET /api/pedidos/:id — detalle de un pedido
+// GET /api/pedidos/:id
+// Devuelve el detalle completo de un pedido (cliente, pago, detalles/productos).
 export const obtenerPedido = async (req, res) => {
   try {
     const pedido = await prisma.pedido.findUnique({
@@ -161,8 +174,11 @@ export const obtenerPedido = async (req, res) => {
   }
 };
 
-// POST /api/cliente/pedidos — crea UN pago + N pedidos
-// (uno por sección/emprendedora)
+// POST /api/cliente/pedidos
+// Crea la compra desde el carrito: UN pago + N pedidos (uno por sección/emprendedora).
+// Valida stock, cupón (vigencia/alcance/usos), calcula totales, crea pedidos en transacción,
+// descuenta inventario, registra auditoría/movimientos/notificaciones, vacía carrito
+// y, si el pago queda aprobado (ej. contraentrega), genera factura y envía confirmación.
 export const crearPedido = async (req, res) => {
   try {
     const id_cliente = req.user.id;
@@ -647,7 +663,9 @@ export const crearPedido = async (req, res) => {
   }
 };
 
-// GET /api/cliente/pedidos — historial de pedidos del cliente
+// GET /api/cliente/pedidos
+// Historial de pedidos del cliente autenticado.
+// Incluye detalles, productos, emprendedora/sección, comentarios y pago para seguimiento/UI.
 export const listarPedidosCliente = async (req, res) => {
   try {
     const pedidos = await prisma.pedido.findMany({
@@ -691,7 +709,8 @@ export const listarPedidosCliente = async (req, res) => {
   }
 };
 
-// GET /api/admin/pedidos — TODOS los pedidos (solo admin)
+// GET /api/admin/pedidos
+// Lista global de pedidos para administración (supervisión/general).
 export const listarTodosPedidosAdmin = async (req, res) => {
   try {
     const pedidos = await prisma.pedido.findMany({

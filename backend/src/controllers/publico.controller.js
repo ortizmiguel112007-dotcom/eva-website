@@ -2,7 +2,15 @@ import prisma from "../conexion.js";
 import { aplicarDescuento } from './reglasdescuento.controller.js'
 import { soloEmprendedoraActiva } from '../utils/filtroEmprendedoraActiva.js'
 
-// GET /api/publico/destacados — productos destacados
+// -----------------------------------------------------------------------------
+// CONTROLADOR PÚBLICO (CATÁLOGO / TIENDA)
+// -----------------------------------------------------------------------------
+// Expone endpoints públicos para mostrar destacados, catálogo con filtros,
+// tiendas y utilidades relacionadas. Es la base del catálogo visible al usuario.
+// -----------------------------------------------------------------------------
+
+// GET /api/publico/destacados
+// Retorna productos destacados activos/visibles de emprendedoras activas.
 export const getDestacados = async (req, res) => {
   try {
     const productos = await prisma.producto.findMany({
@@ -27,7 +35,9 @@ export const getDestacados = async (req, res) => {
   }
 };
 
-// GET /api/publico/productos — catálogo completo
+// GET /api/publico/productos
+// Catálogo público con filtros opcionales (búsqueda, categoría, tipo).
+// Solo devuelve productos activos/visibles de emprendedoras activas y adjunta descuentos.
 export const getCatalogo = async (req, res) => {
   try {
     const { busqueda, categoria, tipo } = req.query;
@@ -79,7 +89,8 @@ export const getCatalogo = async (req, res) => {
   }
 };
 
-// GET /api/publico/tiendas — emprendedoras activas con sus productos
+// GET /api/publico/tiendas
+// Lista emprendedoras activas con una muestra de sus productos para la vista de tiendas.
 export const getTiendas = async (req, res) => {
   try {
     const emprendedoras = await prisma.emprendedora.findMany({

@@ -4,6 +4,8 @@ import "@/infrastructure/css/auth/users/TablaEmprendedoras.css"
 
 const PAGE_SIZE = 10
 
+// Tabla de emprendedoras para el panel admin.
+// Muestra estado de solicitud/cuenta y acciones contextuales (aprobar/rechazar/activar/desactivar).
 export function TablaEmprendedoras({ usuarios, pagina, setPagina, onAccion, onVerDocumento }) {
   const totalPaginas   = Math.max(1, Math.ceil(usuarios.length / PAGE_SIZE))
   const usuariosPagina = usuarios.slice((pagina - 1) * PAGE_SIZE, pagina * PAGE_SIZE)
